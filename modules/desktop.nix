@@ -1,66 +1,42 @@
 
 { pkgs, ... }:
 
+
 let
-  bigscreen = pkgs.writeShellScriptBin "plasma-bigscreen-session" ''
-    export QT_ENABLE_GLYPH_CACHE_WORKAROUND=1
-    export PLASMA_INTEGRATION_USE_PORTAL=1
-    export PLASMA_PLATFORM=mediacenter
-    export QT_FILE_SELECTORS=mediacenter
-    export PLASMA_DEFAULT_SHELL=org.kde.plasma.bigscreen
-
-    export XDG_CONFIG_DIRS="$HOME/.config/plasma-bigscreen:/etc/xdg:$XDG_CONFIG_DIRS"
-
-    ${pkgs.kdePackages.plasma-bigscreen}/bin/plasma-bigscreen-envmanager --apply-settings
-
-    exec ${pkgs.dbus}/bin/dbus-run-session \
-      ${pkgs.kdePackages.kwin}/bin/kwin_wayland \
-      "${pkgs.kdePackages.plasma-workspace}/bin/plasmashell" \
-      -p org.kde.plasma.bigscreen
-  '';
-
-  bigscreenSession = pkgs.runCommand "plasma-bigscreen-session" {
-     passthru.providedSessions = [ "plasma-bigscreen" ];
-    } ''
-    mkdir -p $out/share/wayland-sessions
-    cat > $out/share/wayland-sessions/plasma-bigscreen.desktop <<EOF
-    [Desktop Entry]
-    Name=Plasma Bigscreen
-    Comment=KDE Plasma Bigscreen
-    Exec=${bigscreen}/bin/plasma-bigscreen-wayland
-    Type=Application
-    DesktopNames=KDE
-    EOF
-  '';
+  launchertv = pkgs.callPackage ../launchertv.nix { };
 in
 
 {
-  services.xserver.enable = false;
+  services.xserver.enable = true;
 
-  services.desktopManager.plasma6.enable = true;
-
-  services.displayManager.sddm = {
+  services.xserver.windowManager.openbox.enable = true;
+  
+  services.xserver.displayManager.lightdm.enable = true;
+  
+  services.displayManager.defaultSession = "none+openbox";
+  
+  services.displayManager.autoLogin = {
     enable = true;
-    wayland.enable = true;
+    user = "dragofox";
   };
-
-  services.displayManager.sessionPackages = [
-    bigscreenSession
-  ];
-
-
-  services.displayManager.defaultSession = "plasma";
-
+  
   services.xserver.xkb = {
     layout = "us,ru";
     options = "grp:alt_shift_toggle";
   };
+
+  
 
   # Звук HDMI, Bluetooth и приложения
   services.pipewire = {
     enable = true;
     alsa.enable = true;
     pulse.enable = true;
+  };
+
+  xdg.portal = {
+   enable = true;
+   extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
   };
 
   security.rtkit.enable = true;
@@ -70,6 +46,24 @@ in
   services.blueman.enable = true;
 
   services.flatpak.enable = true;
+  
+
+  services.pipewire.wireplumber.extraConfig."51-hdmi-default" = {
+  	"monitor.alsa.rules" = [
+    	{
+      	matches = [
+        {
+          "node.name" = "alsa_output.pci-0000_01_00.1.hdmi-stereo-extra1";
+        }
+      	];
+      	actions = {
+        	update-props = {
+          		"priority.session" = 2000;
+        	};
+      	  };
+    	 }
+  	];
+      };
 
   environment.systemPackages = with pkgs; [
     flatpak
@@ -80,9 +74,32 @@ in
     mpv
     pavucontrol
     blueman
-    kdePackages.kate
-    kdePackages.plasma-bigscreen
-    kdePackages.kdeconnect-kde
+    xrandr
+    xset
+    xprop
+    xinput
+    xmodmap
+    launchertv
+    wmctrl
+    kitty
+    thunar
   ];
+
+    environment.etc."xdg/openbox/autostart".text = ''
+    xset s off
+    xset -dpms
+    xset s noblank
+    export QT_QUICK_BACKEND=software
+    export QT_OPENGL=software
+
+    launchertv &
+
+    (
+      sleep 5
+      wmctrl -l
+      wmctrl -r "LauncherTV" -b add,fullscreen
+    ) &
+    
+  '';
 }
 

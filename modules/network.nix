@@ -1,9 +1,5 @@
-{ pkgs, inputs,  ... }:
+{ pkgs, ... }:
 
 {
- programs.happ = {
-    enable = true;
-    tunMode.enable = false;
-  };
-  
+  networking.firewall.allowedTCPPorts = [ 7476 ];
 }

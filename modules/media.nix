@@ -14,7 +14,23 @@
     jellyfin
     jellyfin-web
     jellyfin-ffmpeg
-    qbittorrent
+    qbittorrent-nox
   ];
+
+  services.qbittorrent = {
+    enable = true;
+
+    user = "dragofox_smb";
+    group = "media";
+
+    webuiPort = 8080;
+    openFirewall = true;
+  };
+
+  services.jackett = {
+    enable = true;
+    openFirewall = true;
+    port = 9117;
+  };
 }
 

@@ -5,7 +5,6 @@
     [ 
       ./hardware-configuration.nix
       ./modules/desktop.nix
-      ./modules/network.nix
       ./modules/storage.nix
       ./modules/media.nix
     ];
@@ -31,6 +30,7 @@
       "video"
       "audio"
       "media"
+      "docker"
     ];
   };
   
@@ -54,11 +54,16 @@
     nano
     vim
     ffmpeg
+    alsa-utils
+    docker
+    docker-compose
   ];
 
   networking.networkmanager.enable = true;
 
   services.openssh.enable = true;
+  
+  virtualisation.docker.enable = true;
 
   services.logind.settings.Login = {
   HandleSuspendKey = "ignore";
